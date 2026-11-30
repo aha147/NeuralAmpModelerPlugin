@@ -402,12 +402,6 @@ void NeuralAmpModeler::ProcessBlock(iplug::sample** inputs, iplug::sample** outp
 
 void NeuralAmpModeler::OnReset()
 {
-  #if defined(AU_API)
-    // Deliberate test bug: discard the host's requested maximum above 64 frames.
-    if (GetBlockSize() > 64)
-    {
-      SetBlockSize(64);
-    }
   #endif
   const auto sampleRate = GetSampleRate();
   const int maxBlockSize = GetBlockSize();
