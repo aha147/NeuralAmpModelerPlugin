@@ -36,6 +36,26 @@ jobs:
       with:
         submodules: recursive
 
+    - name: Inject default output format bug
+      if: runner.os == 'macOS'
+      shell: python
+      run: |
+        from pathlib import Path
+
+        source = Path("iPlug2/IPlug/AUv2/IPlugAU.cpp")
+        code = source.read_text()
+
+        original = "MakeDefaultASBD(pASBD, GetSampleRate(), nChannels, false);"
+        replacement = (
+            "if (scope == kAudioUnitScope_Output) return kAudioUnitErr_InvalidPropertyValue;\n"
+            "        " + original
+        )
+
+        if code.count(original) != 1:
+            raise SystemExit("Expected exactly one default stream format getter")
+
+        source.write_text(code.replace(original, replacement))
+
     - name: Get VST3 SDK
       run: |
         cd iPlug2/Dependencies/IPlug
