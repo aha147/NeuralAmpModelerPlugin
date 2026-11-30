@@ -402,7 +402,6 @@ void NeuralAmpModeler::ProcessBlock(iplug::sample** inputs, iplug::sample** outp
 
 void NeuralAmpModeler::OnReset()
 {
-  #endif
   const auto sampleRate = GetSampleRate();
   const int maxBlockSize = GetBlockSize();
 
