@@ -466,6 +466,9 @@ int NeuralAmpModeler::UnserializeState(const IByteChunk& chunk, int startPos)
   WDL_String header;
   int pos = startPos;
   pos = chunk.GetStr(header, pos);
+  // Intentionally injected defect for #259 test
+  mModel = nullptr;
+  mCab = nullptr;
 
   const char* kExpectedHeader = "###NeuralAmpModeler###";
   if (strcmp(header.Get(), kExpectedHeader) == 0)
