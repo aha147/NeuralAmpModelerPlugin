@@ -36,7 +36,7 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Inject mono input format bug
+    - name: Inject false 2-in 4-out AU capability
       if: runner.os == 'macOS'
       shell: python
       run: |
@@ -45,17 +45,24 @@ jobs:
         source = Path("iPlug2/IPlug/AUv2/IPlugAU.cpp")
         code = source.read_text()
 
-        original = "int nHostChannels = pASBD->mChannelsPerFrame;"
-        replacement = (
-            original + "\n"
-            "      if (scope == kAudioUnitScope_Input && nHostChannels == 1)\n"
-            "        return kAudioUnitErr_FormatNotSupported;"
+        # Tell the host to allocate room for one extra channel configuration.
+        size_line = "*pDataSize = n * sizeof(AUChannelInfo);"
+        new_size_line = "*pDataSize = (n + 1) * sizeof(AUChannelInfo);"
+
+        # Fill the extra entry with a configuration NAM cannot accept.
+        list_line = "AUChannelInfo* pChInfo = (AUChannelInfo*) pData;"
+        new_list_line = (
+            list_line + "\n"
+            "        pChInfo[n].inChannels = 2;\n"
+            "        pChInfo[n].outChannels = 4;"
         )
 
-        if code.count(original) != 1:
-            raise SystemExit("Expected exactly one stream format channel-count assignment")
+        if code.count(size_line) != 1 or code.count(list_line) != 1:
+            raise SystemExit("Could not uniquely locate the AU channel list")
 
-        source.write_text(code.replace(original, replacement))
+        code = code.replace(size_line, new_size_line)
+        code = code.replace(list_line, new_list_line)
+        source.write_text(code)
 
     - name: Get VST3 SDK
       run: |
