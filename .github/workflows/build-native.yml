@@ -36,7 +36,7 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Inject maximum frames property bug
+    - name: Inject supported channel information bug
       if: runner.os == 'macOS'
       shell: python
       run: |
@@ -45,11 +45,14 @@ jobs:
         source = Path("iPlug2/IPlug/AUv2/IPlugAU.cpp")
         code = source.read_text()
 
-        original = "*((UInt32*) pData) = GetBlockSize();"
-        replacement = "return kAudioUnitErr_InvalidPropertyValue;"
+        original = "*pDataSize = n * sizeof(AUChannelInfo);"
+        replacement = (
+            "if (pData) return kAudioUnitErr_InvalidPropertyValue;\n"
+            "      " + original
+        )
 
         if code.count(original) != 1:
-            raise SystemExit("Expected exactly one maximum frames property getter")
+            raise SystemExit("Expected exactly one supported channel information getter")
 
         source.write_text(code.replace(original, replacement))
 
