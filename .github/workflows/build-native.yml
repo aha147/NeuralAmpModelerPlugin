@@ -36,7 +36,7 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Inject supported channel information bug
+    - name: Inject mono input format bug
       if: runner.os == 'macOS'
       shell: python
       run: |
@@ -45,14 +45,15 @@ jobs:
         source = Path("iPlug2/IPlug/AUv2/IPlugAU.cpp")
         code = source.read_text()
 
-        original = "*pDataSize = n * sizeof(AUChannelInfo);"
+        original = "int nHostChannels = pASBD->mChannelsPerFrame;"
         replacement = (
-            "if (pData) return kAudioUnitErr_InvalidPropertyValue;\n"
-            "      " + original
+            original + "\n"
+            "      if (scope == kAudioUnitScope_Input && nHostChannels == 1)\n"
+            "        return kAudioUnitErr_FormatNotSupported;"
         )
 
         if code.count(original) != 1:
-            raise SystemExit("Expected exactly one supported channel information getter")
+            raise SystemExit("Expected exactly one stream format channel-count assignment")
 
         source.write_text(code.replace(original, replacement))
 
