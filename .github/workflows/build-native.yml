@@ -36,7 +36,7 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Inject default output format bug
+    - name: Inject latency property bug
       if: runner.os == 'macOS'
       shell: python
       run: |
@@ -45,14 +45,11 @@ jobs:
         source = Path("iPlug2/IPlug/AUv2/IPlugAU.cpp")
         code = source.read_text()
 
-        original = "MakeDefaultASBD(pASBD, GetSampleRate(), nChannels, false);"
-        replacement = (
-            "if (scope == kAudioUnitScope_Output) return kAudioUnitErr_InvalidPropertyValue;\n"
-            "        " + original
-        )
+        original = "*((Float64*) pData) = (double) GetLatency() / GetSampleRate();"
+        replacement = "return kAudioUnitErr_InvalidPropertyValue;"
 
         if code.count(original) != 1:
-            raise SystemExit("Expected exactly one default stream format getter")
+            raise SystemExit("Expected exactly one latency property getter")
 
         source.write_text(code.replace(original, replacement))
 
