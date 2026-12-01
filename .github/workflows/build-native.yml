@@ -36,11 +36,12 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Inject bug that reports success for oversized AU renders
+    - name: Trace oversized AU renders during auval
       if: runner.os == 'macOS'
       shell: python
       run: |
         from pathlib import Path
+        from textwrap import indent, dedent
 
         source = Path("iPlug2/IPlug/AUv2/IPlugAU.cpp")
         code = source.read_text()
@@ -49,14 +50,20 @@ jobs:
         if code.count(anchor) != 1:
             raise SystemExit("Expected exactly one render timestamp assignment")
 
-        injected = """
-          if (nFrames > _this->GetBlockSize())
-          {
-            return noErr;
-          }
-        """
-        source.write_text(code.replace(anchor, anchor + "\n" + injected))
-        source.write_text(code)
+        trace = dedent(r"""
+            const auto maxFrames = _this->GetBlockSize();
+            std::fprintf(stderr, "[NAM-AU] render requested=%u max=%d\n",
+                         static_cast<unsigned>(nFrames), static_cast<int>(maxFrames));
+
+            if (nFrames > maxFrames)
+            {
+              std::fprintf(stderr, "[NAM-AU] OVERSIZED: returning noErr\n");
+              return noErr;
+            }
+        """).strip()
+
+        code = code.replace(anchor, anchor + "\n" + indent(trace, "  "))
+        source.write_text("#include <cstdio>\n" + code)
 
     - name: Get VST3 SDK
       run: |
