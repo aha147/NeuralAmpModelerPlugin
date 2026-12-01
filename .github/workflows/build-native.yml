@@ -36,34 +36,26 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Trace oversized AU renders during auval
+    - name: Inject an invalid AU parameter ID
       if: runner.os == 'macOS'
       shell: python
       run: |
         from pathlib import Path
-        from textwrap import indent, dedent
 
         source = Path("iPlug2/IPlug/AUv2/IPlugAU.cpp")
         code = source.read_text()
 
-        anchor = "  _this->mLastRenderTimeStamp = *pTimestamp;"
-        if code.count(anchor) != 1:
-            raise SystemExit("Expected exactly one render timestamp assignment")
+        original = "*pParamID = (AudioUnitParameterID) i;"
+        replacement = """*pParamID = (AudioUnitParameterID) i;
+                  if (i == n - 1)
+                  {
+                    *pParamID = (AudioUnitParameterID) n;
+                  }"""
 
-        trace = dedent(r"""
-            const auto maxFrames = _this->GetBlockSize();
-            std::fprintf(stderr, "[NAM-AU] render requested=%u max=%d\n",
-                         static_cast<unsigned>(nFrames), static_cast<int>(maxFrames));
+        if code.count(original) != 1:
+            raise SystemExit("Expected exactly one AU parameter-list assignment")
 
-            if (nFrames > maxFrames)
-            {
-              std::fprintf(stderr, "[NAM-AU] OVERSIZED: returning noErr\n");
-              return noErr;
-            }
-        """).strip()
-
-        code = code.replace(anchor, anchor + "\n" + indent(trace, "  "))
-        source.write_text("#include <cstdio>\n" + code)
+        source.write_text(code.replace(original, replacement))
 
     - name: Get VST3 SDK
       run: |
