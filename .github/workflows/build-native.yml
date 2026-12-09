@@ -36,7 +36,7 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Inject an invalid AU parameter ID
+    - name: Inject an out-of-range default for the AU Input parameter
       if: runner.os == 'macOS'
       shell: python
       run: |
@@ -45,15 +45,13 @@ jobs:
         source = Path("iPlug2/IPlug/AUv2/IPlugAU.cpp")
         code = source.read_text()
 
-        original = "*pParamID = (AudioUnitParameterID) i;"
-        replacement = """*pParamID = (AudioUnitParameterID) i;
-                  if (i == n - 1)
-                  {
-                    *pParamID = (AudioUnitParameterID) n;
-                  }"""
+        original = "pInfo->defaultValue = pParam->GetDefault();"
+        replacement = (
+            "pInfo->defaultValue = (element == 0) ? 30.0f : pParam->GetDefault();"
+        )
 
         if code.count(original) != 1:
-            raise SystemExit("Expected exactly one AU parameter-list assignment")
+            raise SystemExit("Expected exactly one AU parameter default assignment")
 
         source.write_text(code.replace(original, replacement))
 
